@@ -36,6 +36,7 @@ const store = activeStore();
 let state: JourneyState;
 let room: Room = "Journey";
 let selected: Ymd = ymd(todayLocal());
+let dateMotion: "previous" | "next" | null = null;
 let calOpen = false;
 let calMonth: Date | null = null;
 let err = "";
@@ -274,15 +275,12 @@ function render() {
   let stage: string;
   if (room === "Journey") stage = renderJourney();
   else stage = "";
-  const controls =
-    room === "Journey"
-      ? `<div class="day">
-          <button class="arr" data-shift="-1" aria-label="Previous day">‹</button>
-          <button class="label" data-toggle-cal>${labelFor(selected)}</button>
-          <button class="arr" data-shift="1" aria-label="Next day" ${sameDay(d, t) ? "disabled" : ""}>›</button>
-        </div>
-        ${calOpen ? calendarHTML(d, month) : ""}`
-      : "";
+  const controls = `<div class="day" aria-label="Date selector">
+      <button class="arr" data-shift="-1" aria-label="Previous day">‹</button>
+      <button class="label${dateMotion ? ` date-motion-${dateMotion}` : ""}" data-toggle-cal>${labelFor(selected)}</button>
+      <button class="arr" data-shift="1" aria-label="Next day" ${sameDay(d, t) ? "disabled" : ""}>›</button>
+    </div>
+    ${calOpen ? calendarHTML(d, month) : ""}`;
   document.getElementById("app")!.innerHTML = `
     <div class="hud">
       <div class="stage">
@@ -290,6 +288,7 @@ function render() {
         ${controls}
       </div>
     </div>`;
+  dateMotion = null;
   document.title = isLocal() ? "Human HUD · Local" : "Human HUD · Demo";
 }
 
@@ -331,9 +330,11 @@ document.addEventListener("click", async (e) => {
   const t = e.target as HTMLElement;
   const shift = t.closest("[data-shift]") as HTMLElement | null;
   if (shift) {
-    const next = addDays(parseYmd(selected), Number(shift.dataset.shift));
+    const offset = Number(shift.dataset.shift);
+    const next = addDays(parseYmd(selected), offset);
     if (next > todayLocal()) return;
     selected = ymd(next);
+    dateMotion = offset < 0 ? "previous" : "next";
     calOpen = false;
     render();
     return;
@@ -353,7 +354,9 @@ document.addEventListener("click", async (e) => {
   }
   const pick = t.closest("[data-pick]") as HTMLButtonElement | null;
   if (pick && !pick.disabled) {
-    selected = pick.dataset.pick!;
+    const picked = pick.dataset.pick!;
+    dateMotion = picked === selected ? null : picked < selected ? "previous" : "next";
+    selected = picked;
     calOpen = false;
     calMonth = null;
     render();
@@ -531,6 +534,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
   const next = addDays(parseYmd(selected), e.key === "ArrowRight" ? 1 : -1);
   if (next > todayLocal()) return;
+  dateMotion = e.key === "ArrowRight" ? "next" : "previous";
   selected = ymd(next);
   calOpen = false;
   render();

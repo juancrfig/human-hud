@@ -90,20 +90,38 @@ input, select {
 }
 .copy p { margin: 0; font-size: 13px; color: var(--faint); }
 .day {
-  position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
   display: flex; align-items: center; gap: 6px;
+  padding: 3px; border-radius: 8px;
+  background: color-mix(in srgb, var(--bg) 28%, transparent);
+  backdrop-filter: blur(10px);
 }
-.day .arr { width: 28px; height: 28px; border-radius: 50%; color: var(--muted); }
+.day .arr { width: 28px; height: 28px; border-radius: 6px; color: var(--muted); }
 .day .arr:hover:not(:disabled) { color: var(--fg); }
 .day .label {
-  min-width: 138px; height: 30px; padding: 0 14px;
-  border: 1px solid var(--line); border-radius: 999px;
-  background: var(--chip);
-  backdrop-filter: blur(14px);
-  font-size: 12px; letter-spacing: 0.04em;
+  width: max-content; height: 28px; padding: 0 12px;
+  border-radius: 6px; color: var(--fg);
+  background: var(--tab-active);
+  font-size: 12px; letter-spacing: 0.04em; white-space: nowrap;
+}
+.day .label.date-motion-next { animation: date-next 360ms cubic-bezier(0.22, 1, 0.36, 1); }
+.day .label.date-motion-previous { animation: date-previous 360ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes date-next {
+  from { transform: translateX(14px); }
+  to { transform: translateX(0); }
+}
+@keyframes date-previous {
+  from { transform: translateX(-14px); }
+  to { transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .day .label.date-motion-next, .day .label.date-motion-previous { animation: none; }
+}
+@media (prefers-color-scheme: dark) {
+  .day, .day .label { background: transparent; }
 }
 .cal {
-  position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%);
+  position: absolute; left: 50%; bottom: 42px; transform: translateX(-50%);
   width: 248px; padding: 10px;
   background: var(--cal);
   border: 1px solid var(--line); border-radius: 10px;

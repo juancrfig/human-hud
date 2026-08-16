@@ -89,10 +89,10 @@ try {
   const healthHit = await pointerClick(ws, "Health");
   const health = await evaluate(ws, `JSON.stringify({
     active: document.querySelector('[role="tab"][data-active]')?.getAttribute("aria-label"),
-    stage: document.querySelector(".stage")?.innerText,
+    hasJourney: Boolean(document.querySelector(".journey")),
     hasDay: Boolean(document.querySelector(".day"))
   })`);
-  if (health !== '{"active":"Health","stage":"","hasDay":false}') throw new Error(`Health tab failed: ${health}; pointer=${healthHit}`);
+  if (health !== '{"active":"Health","hasJourney":false,"hasDay":true}') throw new Error(`Health tab failed: ${health}; pointer=${healthHit}`);
 
   await pointerClick(ws, "Journey");
   const journey = await evaluate(ws, `JSON.stringify({
@@ -102,7 +102,7 @@ try {
   })`);
   if (journey !== '{"active":"Journey","hasJourney":true,"hasDay":true}') throw new Error(`Journey tab failed: ${journey}`);
 
-  console.log("PASS tabs: Health empty; Journey restores its HUD");
+  console.log("PASS tabs: blank rooms retain the global date selector; Journey restores its HUD");
   ws.close();
 } finally {
   chrome.kill();

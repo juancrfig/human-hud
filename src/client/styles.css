@@ -1,3 +1,5 @@
+@import "tailwindcss";
+
 :root {
   color-scheme: dark light;
   --bg: #111111;
@@ -10,6 +12,7 @@
   --cal: #181818ed;
   --sel: #303030;
   --scrim: #11111166;
+  --tab-active: #3a3a3a;
 }
 @media (prefers-color-scheme: light) {
   :root {
@@ -23,10 +26,11 @@
     --cal: #fafafaf0;
     --sel: #dfdfdf;
     --scrim: #f5f5f566;
+    --tab-active: #dedede;
   }
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
+html, body, #root, .nav-shell { margin: 0; height: 100%; }
 body {
   font-family: "Adwaita Sans", "Segoe UI", system-ui, sans-serif;
   background: var(--bg);
@@ -61,7 +65,7 @@ input, select {
 .hud { height: 100%; position: relative; }
 .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .nav {
-  position: absolute; top: 10px; left: 10px;
+  position: absolute; z-index: 2; top: 0; left: 50%; transform: translateX(-50%);
   display: flex; align-items: center; gap: 2px;
   padding: 3px; border-radius: 8px;
   background: color-mix(in srgb, var(--bg) 28%, transparent);
@@ -71,7 +75,7 @@ input, select {
   width: 32px; height: 28px; display: grid; place-items: center;
   color: var(--muted); border-radius: 6px;
 }
-.nav .room[aria-current="page"] { color: var(--fg); background: var(--chip); }
+.nav .room[data-active] { color: var(--fg); background: var(--tab-active); }
 .stage { position: absolute; inset: 0; }
 .copy {
   position: absolute; inset: 0;

@@ -29,15 +29,7 @@ import { hoursOnDate } from "../domain/hours.ts";
 import { activeStore, isLocal } from "./store.ts";
 
 const ROOMS = ["Health", "Journey", "Money"] as const;
-type Room = (typeof ROOMS)[number];
-const ICONS: Record<Room, string> = {
-  Health:
-    '<svg class="icon" viewBox="0 0 24 24"><path d="M4 13c2-5 4-7 8-3 4-4 6-2 8 3-1 5-5 8-8 8s-7-3-8-8z"/></svg>',
-  Journey:
-    '<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8l3 7-7-3 4-4z"/></svg>',
-  Money:
-    '<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9.5 9.5c.6-1 4-1.4 4 .6s-4 1.2-4 2.6 3.4 1.6 4 .5"/></svg>',
-};
+export type Room = (typeof ROOMS)[number];
 
 const store = activeStore();
 
@@ -279,28 +271,38 @@ function render() {
   const d = parseYmd(selected);
   const t = todayLocal();
   const month = calMonth ?? new Date(d.getFullYear(), d.getMonth(), 1);
-  const rooms = ROOMS.map(
-    (r) =>
-      `<button class="room" data-room="${r}" ${room === r ? 'aria-current="page"' : ""} aria-label="${r}">${ICONS[r]}</button>`,
-  ).join("");
   let stage: string;
   if (room === "Journey") stage = renderJourney();
-  else stage = `<div class="copy"><h1>${room}</h1><p>Not built.</p></div>`;
-  const cal = calOpen ? calendarHTML(d, month) : "";
-  document.getElementById("app")!.innerHTML = `
-    <div class="hud">
-      <nav class="nav" aria-label="Human HUD">${rooms}</nav>
-      <div class="stage">
-        ${stage}
-        <div class="day">
+  else stage = "";
+  const controls =
+    room === "Journey"
+      ? `<div class="day">
           <button class="arr" data-shift="-1" aria-label="Previous day">‹</button>
           <button class="label" data-toggle-cal>${labelFor(selected)}</button>
           <button class="arr" data-shift="1" aria-label="Next day" ${sameDay(d, t) ? "disabled" : ""}>›</button>
         </div>
-        ${cal}
+        ${calOpen ? calendarHTML(d, month) : ""}`
+      : "";
+  document.getElementById("app")!.innerHTML = `
+    <div class="hud">
+      <div class="stage">
+        ${stage}
+        ${controls}
       </div>
     </div>`;
   document.title = isLocal() ? "Human HUD · Local" : "Human HUD · Demo";
+}
+
+export function setRoom(next: Room) {
+  room = next;
+  form = "none";
+  inspect = null;
+  render();
+}
+
+export async function mountHud() {
+  state = await store.load();
+  render();
 }
 
 async function apply(fn: (s: JourneyState) => JourneyState) {
@@ -327,14 +329,6 @@ function scheduleFromForm(fd: FormData): Schedule {
 
 document.addEventListener("click", async (e) => {
   const t = e.target as HTMLElement;
-  const roomBtn = t.closest("[data-room]") as HTMLElement | null;
-  if (roomBtn) {
-    room = roomBtn.dataset.room as Room;
-    form = "none";
-    inspect = null;
-    render();
-    return;
-  }
   const shift = t.closest("[data-shift]") as HTMLElement | null;
   if (shift) {
     const next = addDays(parseYmd(selected), Number(shift.dataset.shift));
@@ -550,6 +544,3 @@ function rollToday() {
 }
 
 setInterval(rollToday, 30_000);
-
-state = await store.load();
-render();

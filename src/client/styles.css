@@ -1,28 +1,28 @@
 :root {
   color-scheme: dark light;
-  --bg: #0b0c0e;
-  --fg: #e6e3dc;
-  --muted: #8b9088;
-  --faint: #6d726c;
-  --stub: #4a4e4b;
-  --line: #2a2d32;
-  --chip: #1c1f2299;
-  --cal: #141618ee;
-  --sel: #2e3330;
-  --scrim: #0b0c0e66;
+  --bg: #111111;
+  --fg: #f5f5f5;
+  --muted: #a3a3a3;
+  --faint: #737373;
+  --stub: #525252;
+  --line: #303030;
+  --chip: #1b1b1bcc;
+  --cal: #181818ed;
+  --sel: #303030;
+  --scrim: #11111166;
 }
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #f3f0e8;
-    --fg: #1a1c18;
-    --muted: #5c6158;
-    --faint: #6e736a;
-    --stub: #5a5e56;
-    --line: #cfcabf;
-    --chip: #e7e4dcbb;
-    --cal: #fffcf6f2;
-    --sel: #ddd8cc;
-    --scrim: #f3f0e8b0;
+    --bg: #f5f5f5;
+    --fg: #111111;
+    --muted: #666666;
+    --faint: #858585;
+    --stub: #9a9a9a;
+    --line: #d4d4d4;
+    --chip: #f5f5f5cc;
+    --cal: #fafafaf0;
+    --sel: #dfdfdf;
+    --scrim: #f5f5f566;
   }
 }
 * { box-sizing: border-box; }
@@ -32,18 +32,20 @@ body {
   background: var(--bg);
   color: var(--fg);
   overflow: hidden;
+  perspective: 1000px;
 }
 #mesh {
-  position: fixed; inset: 0;
-  width: 100%; height: 100%;
-  display: block; z-index: 0;
-  background: var(--bg);
+  position: fixed; inset: -6vmax; z-index: 0; pointer-events: none;
+  transform: rotateX(7deg) rotateZ(-2deg); transform-origin: center;
+  border: 1px solid color-mix(in srgb, var(--fg) 13%, transparent);
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--fg) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--fg) 8%, transparent) 1px, transparent 1px);
+  background-size: 38px 38px;
+  box-shadow: 0 18px 28px color-mix(in srgb, var(--fg) 7%, transparent);
 }
-.vignette {
-  position: fixed; inset: 0; z-index: 1; pointer-events: none;
-  background: radial-gradient(ellipse 88% 84% at 50% 48%, transparent 55%, color-mix(in srgb, var(--bg) 26%, transparent) 100%);
-}
-#app { position: relative; z-index: 2; height: 100%; }
+#app { position: relative; z-index: 1; height: 100%; }
 button, input, select { font: inherit; color: inherit; }
 button { background: none; border: 0; cursor: pointer; }
 button:disabled { opacity: 0.28; cursor: default; }

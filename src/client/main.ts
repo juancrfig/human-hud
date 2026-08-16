@@ -26,7 +26,6 @@ import { habitDayChecked } from "../domain/progress.ts";
 import { asOf, estimateAsOf, freeHoursAsOf, type JourneyState, type Schedule } from "../domain/types.ts";
 import { dailyPins, leftoverLine, pinnableCommitments, progressList, scheduledOpenHabits } from "../domain/views.ts";
 import { hoursOnDate } from "../domain/hours.ts";
-import { initMesh } from "./mesh.js";
 import { activeStore, isLocal } from "./store.ts";
 
 const ROOMS = ["Health", "Journey", "Money"] as const;
@@ -40,7 +39,6 @@ const ICONS: Record<Room, string> = {
     '<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9.5 9.5c.6-1 4-1.4 4 .6s-4 1.2-4 2.6 3.4 1.6 4 .5"/></svg>',
 };
 
-const mesh = initMesh(document.getElementById("mesh") as HTMLCanvasElement);
 const store = activeStore();
 
 let state: JourneyState;
@@ -51,10 +49,6 @@ let calMonth: Date | null = null;
 let err = "";
 let form: "none" | "arc" | "commitment" | "habit" | "free" | "pin" = "none";
 let inspect: { type: "arc" | "commitment" | "habit"; id: string } | null = null;
-
-function scheme(): "dark" | "light" {
-  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
 
 function calendarHTML(sel: Date, monthDate: Date): string {
   const t = todayLocal();
@@ -282,7 +276,6 @@ function esc(s: string): string {
 
 function render() {
   selected = clampToToday(selected);
-  mesh.setScheme(scheme());
   const d = parseYmd(selected);
   const t = todayLocal();
   const month = calMonth ?? new Date(d.getFullYear(), d.getMonth(), 1);

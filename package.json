@@ -1,0 +1,22 @@
+{
+  "name": "human-hud",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "demo": "vite",
+    "build": "vite build",
+    "local": "tsx src/local/server.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "hud-shell": "python3 -m http.server 4173 --directory prototype",
+    "journey-indicator": "python3 -m http.server 4174 --directory prototype"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.2",
+    "vitest": "^3.0.9"
+  }
+}

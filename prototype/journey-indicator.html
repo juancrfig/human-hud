@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>PROTOTYPE — Journey progress indicator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    /* Three variants of the Journey progress indicator on the HUD shell.
+       ?variant=A|B|C  —  A dials  ·  B loadout plate  ·  C arc spine */
+    :root {
+      color-scheme: dark light;
+      --bg: #0b0c0e; --fg: #e6e3dc; --muted: #8b9088; --faint: #6d726c;
+      --stub: #4a4e4b; --line: #2a2d32; --chip: #1c1f2299; --cal: #141618ee;
+      --sel: #2e3330; --scrim: #0b0c0e66; --ok: #9db89a; --warn: #c4b48a;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f3f0e8; --fg: #1a1c18; --muted: #5c6158; --faint: #6e736a;
+        --stub: #5a5e56; --line: #cfcabf; --chip: #e7e4dcbb; --cal: #fffcf6f2;
+        --sel: #ddd8cc; --scrim: #f3f0e8b0; --ok: #3d5a3a; --warn: #6b5a28;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font-family: "Adwaita Sans", "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      overflow: hidden;
+    }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    button:focus-visible { outline: 1px solid var(--fg); outline-offset: 2px; }
+
+    .mesh {
+      position: fixed; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 88% 84% at 50% 48%, transparent 55%, color-mix(in srgb, var(--bg) 40%, transparent) 100%),
+        repeating-linear-gradient(0deg, transparent, transparent 47px, color-mix(in srgb, var(--fg) 5%, transparent) 48px),
+        repeating-linear-gradient(90deg, transparent, transparent 47px, color-mix(in srgb, var(--fg) 5%, transparent) 48px),
+        var(--bg);
+    }
+    #app { position: relative; z-index: 2; height: 100%; }
+
+    .nav {
+      position: absolute; top: 10px; left: 10px;
+      display: flex; gap: 2px; padding: 3px; border-radius: 8px;
+      background: color-mix(in srgb, var(--bg) 28%, transparent);
+      backdrop-filter: blur(10px);
+    }
+    .nav .room {
+      width: 32px; height: 28px; display: grid; place-items: center;
+      color: var(--muted); border-radius: 6px;
+    }
+    .nav .room[aria-current="page"] { color: var(--fg); background: var(--chip); }
+    .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+
+    .day {
+      position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .day .label {
+      min-width: 138px; height: 30px; padding: 0 14px;
+      border: 1px solid var(--line); border-radius: 999px;
+      background: var(--chip); backdrop-filter: blur(14px);
+      font-size: 12px; letter-spacing: 0.04em;
+    }
+
+    .state-dump {
+      position: absolute; top: 12px; right: 14px;
+      font: 11px/1.45 ui-monospace, "Adwaita Mono", monospace;
+      color: var(--faint); white-space: pre; text-align: right; opacity: 0.45;
+    }
+
+    /* A — twin cockpit dials, top-right, Journey only */
+    .dials {
+      position: absolute; top: 52px; right: 18px;
+      display: flex; gap: 18px;
+    }
+    .dial { width: 92px; text-align: center; }
+    .dial svg { width: 92px; height: 92px; display: block; }
+    .dial .ring { fill: none; stroke: var(--line); stroke-width: 5; }
+    .dial .fill { fill: none; stroke: var(--fg); stroke-width: 5; stroke-linecap: round; }
+    .dial .fill.habit { stroke: var(--ok); }
+    .dial .num {
+      font-size: 13px; letter-spacing: 0.04em;
+      margin-top: -4px;
+    }
+    .dial .cap {
+      font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
+      color: var(--muted); margin-top: 2px;
+    }
+    .dial .ghost { font-size: 10px; color: var(--faint); }
+
+    /* B — loadout plate, two fractions, no rings */
+    .plate {
+      position: absolute; left: 50%; top: 18%;
+      transform: translateX(-50%);
+      display: flex; gap: 48px;
+      padding: 18px 28px;
+      background: color-mix(in srgb, var(--bg) 42%, transparent);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+    }
+    .plate .col { min-width: 140px; }
+    .plate .k {
+      font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 6px;
+    }
+    .plate .v { font-size: 28px; font-weight: 500; letter-spacing: 0.02em; }
+    .plate .v span { color: var(--faint); font-size: 16px; }
+    .plate .ghost { margin-top: 6px; font-size: 11px; color: var(--faint); }
+
+    /* C — spine: Journey line + Arc rows as the indicator */
+    .spine {
+      position: absolute; right: 0; top: 48px; bottom: 72px;
+      width: 280px;
+      overflow: auto;
+      padding: 10px 12px 16px;
+      background: color-mix(in srgb, var(--bg) 48%, transparent);
+      backdrop-filter: blur(12px);
+      border-left: 1px solid var(--line);
+    }
+    .spine .j {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding-bottom: 10px; margin-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    .spine .j .name {
+      font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted);
+    }
+    .spine .pair { font-size: 12px; color: var(--fg); }
+    .spine .pair em { font-style: normal; color: var(--faint); margin: 0 6px; }
+    .arc { padding: 8px 0; }
+    .arc .row { display: flex; justify-content: space-between; font-size: 13px; }
+    .arc .meta { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; color: var(--faint); }
+    .bar { height: 2px; background: var(--line); margin-top: 6px; }
+    .bar > i { display: block; height: 100%; background: var(--fg); }
+    .bar.habit > i { background: var(--ok); }
+    .kids { margin: 6px 0 0 10px; }
+    .kids .c { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); padding: 2px 0; }
+    .first { color: var(--warn); }
+
+    .switcher {
+      position: fixed; left: 50%; bottom: 62px; transform: translateX(-50%);
+      z-index: 20;
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 10px;
+      background: #111; color: #f4f1ea;
+      border-radius: 999px;
+      box-shadow: 0 8px 28px #0008;
+      font-size: 12px;
+    }
+    @media (prefers-color-scheme: light) {
+      .switcher { background: #1a1c18; color: #f4f1ea; }
+    }
+    .switcher button { width: 26px; height: 26px; border-radius: 50%; color: inherit; }
+    .switcher button:hover { background: #ffffff22; }
+  </style>
+</head>
+<body>
+<div class="mesh" aria-hidden="true"></div>
+<div id="app"></div>
+<script>
+/* Sample as-of today. Hours: Open Arcs living sum. Habits: every Open Habit. */
+const DATA = {
+  hours: { invested: 142, estimate: 380, first: 240 },
+  habits: { kept: 28, matching: 40 },
+  arcs: [
+    {
+      name: "Degree",
+      hours: { invested: 90, estimate: 220 },
+      habits: { kept: 12, matching: 18 },
+      items: [
+        { name: "Module 2", invested: 18, estimate: 24, first: 20 },
+        { name: "Thesis notes", invested: 6, estimate: 40, first: 30 },
+      ],
+    },
+    {
+      name: "Piano",
+      hours: { invested: 52, estimate: 160 },
+      habits: { kept: 10, matching: 14 },
+      items: [
+        { name: "Etude 12", invested: 12, estimate: 20, first: 16 },
+      ],
+    },
+  ],
+  unlinkedHabits: { kept: 6, matching: 8 },
+};
+
+const ICONS = {
+  Health: '<svg class="icon" viewBox="0 0 24 24"><path d="M4 13c2-5 4-7 8-3 4-4 6-2 8 3-1 5-5 8-8 8s-7-3-8-8z"/></svg>',
+  Journey: '<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8l3 7-7-3 4-4z"/></svg>',
+  Money: '<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9.5 9.5c.6-1 4-1.4 4 .6s-4 1.2-4 2.6 3.4 1.6 4 .5"/></svg>',
+};
+const VARIANTS = [
+  { key: "A", name: "Twin dials" },
+  { key: "B", name: "Loadout plate" },
+  { key: "C", name: "Arc spine" },
+];
+
+function pct(n, d) { return d ? Math.min(n / d, 1) : 0; }
+function dash(n, d, r) {
+  const c = 2 * Math.PI * r;
+  const p = pct(n, d);
+  return `${(c * p).toFixed(1)} ${(c).toFixed(1)}`;
+}
+
+function variantA() {
+  const h = DATA.hours, hb = DATA.habits;
+  return `<div class="dials" aria-label="Journey progress">
+    <div class="dial">
+      <svg viewBox="0 0 92 92">
+        <circle class="ring" cx="46" cy="46" r="36"/>
+        <circle class="fill" cx="46" cy="46" r="36"
+          stroke-dasharray="${dash(h.invested, h.estimate, 36)}"
+          transform="rotate(-90 46 46)"/>
+      </svg>
+      <div class="num">${h.invested}<span style="color:var(--faint)"> / ${h.estimate}</span></div>
+      <div class="cap">Hours</div>
+      <div class="ghost">first ${h.first}</div>
+    </div>
+    <div class="dial">
+      <svg viewBox="0 0 92 92">
+        <circle class="ring" cx="46" cy="46" r="36"/>
+        <circle class="fill habit" cx="46" cy="46" r="36"
+          stroke-dasharray="${dash(hb.kept, hb.matching, 36)}"
+          transform="rotate(-90 46 46)"/>
+      </svg>
+      <div class="num">${hb.kept}<span style="color:var(--faint)"> / ${hb.matching}</span></div>
+      <div class="cap">Habits</div>
+    </div>
+  </div>`;
+}
+
+function variantB() {
+  const h = DATA.hours, hb = DATA.habits;
+  return `<div class="plate" aria-label="Journey progress">
+    <div class="col">
+      <div class="k">Hours</div>
+      <div class="v">${h.invested} <span>/ ${h.estimate}</span></div>
+      <div class="ghost">First estimate ${h.first}</div>
+    </div>
+    <div class="col">
+      <div class="k">Habits</div>
+      <div class="v">${hb.kept} <span>/ ${hb.matching}</span></div>
+      <div class="ghost">kept of matching days</div>
+    </div>
+  </div>`;
+}
+
+function variantC() {
+  const h = DATA.hours, hb = DATA.habits;
+  const arcs = DATA.arcs.map((a) => {
+    const hp = (pct(a.hours.invested, a.hours.estimate) * 100).toFixed(0);
+    const kp = (pct(a.habits.kept, a.habits.matching) * 100).toFixed(0);
+    const kids = a.items.map((c) =>
+      `<div class="c"><span>${c.name}</span><span>${c.invested}/${c.estimate} <span class="first">· ${c.first}</span></span></div>`
+    ).join("");
+    return `<div class="arc">
+      <div class="row"><span>${a.name}</span></div>
+      <div class="bar"><i style="width:${hp}%"></i></div>
+      <div class="bar habit"><i style="width:${kp}%"></i></div>
+      <div class="meta"><span>${a.hours.invested} / ${a.hours.estimate} h</span><span>${a.habits.kept} / ${a.habits.matching} kept</span></div>
+      <div class="kids">${kids}</div>
+    </div>`;
+  }).join("");
+  return `<aside class="spine" aria-label="Journey progress">
+    <div class="j">
+      <div class="name">Journey</div>
+      <div class="pair">${h.invested}/${h.estimate}<em>${hb.kept}/${hb.matching}</em></div>
+    </div>
+    ${arcs}
+    <div class="arc">
+      <div class="row"><span>Unlinked habits</span></div>
+      <div class="meta"><span></span><span>${DATA.unlinkedHabits.kept} / ${DATA.unlinkedHabits.matching} kept</span></div>
+    </div>
+  </aside>`;
+}
+
+function params() {
+  const u = new URL(location.href);
+  return { variant: (u.searchParams.get("variant") || "A").toUpperCase() };
+}
+function setVariant(v) {
+  const u = new URL(location.href);
+  u.searchParams.set("variant", v);
+  history.replaceState(null, "", u);
+  render();
+}
+function cycle(dir) {
+  const i = VARIANTS.findIndex((x) => x.key === params().variant);
+  const n = (i < 0 ? 0 : i) + dir;
+  const next = VARIANTS[(n + VARIANTS.length) % VARIANTS.length];
+  setVariant(next.key);
+}
+
+function render() {
+  const v = params().variant;
+  const meta = VARIANTS.find((x) => x.key === v) || VARIANTS[0];
+  const body = v === "B" ? variantB() : v === "C" ? variantC() : variantA();
+  const dump = `variant=${meta.key} ${meta.name}\nhours=${DATA.hours.invested}/${DATA.hours.estimate} first=${DATA.hours.first}\nhabits=${DATA.habits.kept}/${DATA.habits.matching}\narcs=${DATA.arcs.length} (open)`;
+  document.getElementById("app").innerHTML = `
+    <nav class="nav">
+      <span class="room">${ICONS.Health}</span>
+      <span class="room" aria-current="page">${ICONS.Journey}</span>
+      <span class="room">${ICONS.Money}</span>
+    </nav>
+    ${body}
+    <div class="day"><span class="label">Today</span></div>
+    <div class="state-dump">${dump}</div>
+    <div class="switcher" role="navigation" aria-label="Prototype variants">
+      <button type="button" data-cyc="-1" aria-label="Previous variant">‹</button>
+      <span>${meta.key} — ${meta.name}</span>
+      <button type="button" data-cyc="1" aria-label="Next variant">›</button>
+    </div>`;
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cyc]");
+  if (b) cycle(Number(b.dataset.cyc));
+});
+document.addEventListener("keydown", (e) => {
+  const el = document.activeElement;
+  const tag = el && el.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || el?.isContentEditable) return;
+  if (e.key === "ArrowLeft") cycle(-1);
+  if (e.key === "ArrowRight") cycle(1);
+});
+
+render();
+</script>
+</body>
+</html>

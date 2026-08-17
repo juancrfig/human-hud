@@ -3,6 +3,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
+  base: "/human-hud/",
   plugins: [react(), tailwindcss()],
   root: "src/client",
   resolve: {
